@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Sentrix — Sentiment + Analysis Platform</title>
+{% if mode == "hosted" %}
+<link rel="icon" type="image/png" href="./assets/favicon.png">
+<link rel="stylesheet" href="./assets/theme.css">
+{% else %}
+<style>
+{% if font_b64 %}
+@font-face{
+  font-family:"Outfit";
+  src:url(data:font/woff2;base64,{{ font_b64 }}) format("woff2");
+  font-weight:100 900;
+  font-style:normal;
+  font-display:swap;
+}
+{% endif %}
+{{ css|safe }}
+</style>
+{% endif %}
+</head>
+<body>
+<div class="ambient" aria-hidden="true"></div>
+{% if mode == "hosted" %}
+<div class="boot-loader" id="bootLoader">
+  <div class="boot-spinner" aria-hidden="true"></div>
+  <span>Loading market sentiment data…</span>
+</div>
+{% endif %}
+<div class="app">
+  <aside class="sidebar" aria-label="Primary navigation">
+    <button type="button" class="brand" id="brandBtn" aria-label="Go to Overview" title="Overview">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 16c3-1 5-6 8-9 2 4 4 6 8 5"/>
+        <circle cx="12" cy="7" r="2" fill="currentColor" stroke="none"/>
+        <path d="M4 19h16" opacity=".45"/>
+      </svg>
+    </button>
+    <nav class="nav-list" role="tablist" aria-label="Sections" aria-orientation="vertical"></nav>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-lockup">
+          <span class="brand-mini" id="topbarLogo" aria-hidden="true"></span>
+          <span class="brand-name">Sentrix</span>
+          <span class="brand-sep" aria-hidden="true">/</span>
+          <h1 class="page-title" id="pageTitle">Overview</h1>
+        </div>
+      </div>
+
+      <div class="search-wrap" id="searchWrap">
+        <div class="search-box">
+          <svg class="search-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+          </svg>
+          <input id="globalSearch" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchList" aria-label="Search stocks or headlines" placeholder="Search stocks or headlines..." autocomplete="off">
+          <kbd class="search-kbd" aria-hidden="true">/</kbd>
+        </div>
+        <div class="search-pop" id="searchList" role="listbox" hidden></div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" class="icon-btn bell-btn" id="bellBtn" aria-label="Open audit findings" title="Open audit findings">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <span class="bell-badge" id="bellBadge" hidden>0</span>
+        </button>
+        <div class="freshness" id="freshness">
+          <div class="fresh-dot" aria-hidden="true"></div>
+          <div class="fresh-text">
+            <strong id="freshMain">Data</strong>
+            <span id="freshSub"></span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <article class="hero-intro" id="siteHero">
+      <div class="hero-top">
+        <div class="hero-head">
+          <div class="hero-brand-row">
+            <span class="hero-mark" id="heroLogo" aria-hidden="true"></span>
+            <span class="hero-pill"><span class="hero-dot" aria-hidden="true"></span>Sentrix</span>
+            <span class="hero-platform">Sentiment + Analysis Platform</span>
+            <span class="hero-tag">Decode Sentiment, Understand Markets</span>
+          </div>
+          <h2 class="hero-title">An AI-Powered Market Intelligence</h2>
+          <p class="hero-lead">Combining live Hong Kong &amp; Korean stock market data, walk-forward AI price predictions, and real-time social &amp; news sentiment into one unified analytical surface.</p>
+        </div>
+        <div class="hero-stats" id="heroStats"></div>
+      </div>
+      <div class="hero-pillars">
+        <div class="hero-pillar">
+          <div class="pillar-head"><span class="pillar-num">01</span><span class="pillar-k">Signal Fusion</span></div>
+          <p>Unifies retail discussion from Naver &amp; LIHKG, AAStocks reader votes, and Exa financial news with UTC-aligned HKEX &amp; KRX price bars—zero look-ahead leakage.</p>
+        </div>
+        <div class="hero-pillar">
+          <div class="pillar-head"><span class="pillar-num">02</span><span class="pillar-k">Neural Intelligence</span></div>
+          <p>Scores multilingual market tone using FinBERT (Chinese &amp; English) and NLI (Korean), feeding pooled ridge models validated through strict walk-forward out-of-sample tests.</p>
+        </div>
+        <div class="hero-pillar">
+          <div class="pillar-head"><span class="pillar-num">03</span><span class="pillar-k">Market Radar</span></div>
+          <p>Surfaces live bullish/bearish rankings, volume maps, session dot-matrices, animated mood races, multi-stock comparisons, support &amp; resistance, and transparent audits.</p>
+        </div>
+      </div>
+    </article>
+
+    <div class="section-divider" id="overviewDivider">
+      <span class="section-label">Overview</span>
+      <span class="section-rule" aria-hidden="true"></span>
+    </div>
+
+    <div class="filters-bar" id="filters"></div>
+
+    <main class="main">
+      <!-- OVERVIEW -->
+      <section id="p-overview" role="tabpanel" class="view">
+        <div class="cards-layout">
+          <div class="cards-group cards-main">
+            <div class="group-head">
+              <div class="group-title">
+                <span class="mini-badge">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg>
+                </span>
+                <h2 id="bullGroupTitle">Most bullish</h2>
+              </div>
+              <div class="group-right">
+                <label class="ctrl-inline"><span>Rank by</span><select id="metric"></select></label>
+                <button type="button" class="see-all" id="seeAllBull">See all &rsaquo;</button>
+              </div>
+            </div>
+            <div class="bull-grid" id="bullCards"></div>
+          </div>
+
+          <div class="cards-group cards-side">
+            <div class="group-head">
+              <div class="group-title">
+                <span class="mini-badge bear">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+                </span>
+                <h2 id="bearGroupTitle">Most bearish</h2>
+              </div>
+              <button type="button" class="see-all" id="seeAllBear">See all &rsaquo;</button>
+            </div>
+            <div class="bear-stack" id="bearCards"></div>
+          </div>
+        </div>
+
+        <div class="bento-2">
+          <article class="panel" data-panel="mentions">
+            <div class="panel-head">
+              <div class="panel-id">
+                <span class="head-ico">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>
+                </span>
+                <div>
+                  <h2>Mentions map</h2>
+                  <p class="sub" id="mentionsNote">Tile size shows posts and articles; tint shows mood.</p>
+                </div>
+              </div>
+              <div class="panel-actions">
+                <button type="button" class="exp-btn" data-expand aria-label="Expand panel" title="Expand"></button>
+              </div>
+            </div>
+            <div class="mentions-grid" id="mentionsMap"></div>
+          </article>
+
+          <article class="panel" data-panel="session">
+            <div class="panel-head">
+              <div class="panel-id">
+                <span class="head-ico">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="14" r="2"/><circle cx="12" cy="9" r="2.2"/><circle cx="18" cy="12" r="2"/><circle cx="12" cy="17" r="1.5" opacity=".45"/><circle cx="18" cy="18" r="1.5" opacity=".45"/></svg>
+                </span>
+                <div>
+                  <h2 id="sessionTitle">Price by session</h2>
+                  <p class="sub" id="sessionNote">Last 20 sessions: dot columns from low to high, close glowing bright.</p>
+                </div>
+              </div>
+              <div class="panel-actions">
+                <label class="ctrl-inline"><span class="sr-only">Stock</span><select id="sessionStock"></select></label>
+                <button type="button" class="exp-btn" data-expand aria-label="Expand panel" title="Expand"></button>
+              </div>
+            </div>
+            <div id="sessionChart" class="chart"></div>
+          </article>
+        </div>
+
+        <div class="bento-2">
+          <article class="panel" data-panel="race">
+            <div class="panel-head">
+              <div class="panel-id">
+                <span class="head-ico">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12"/><path d="M4 12h16"/><path d="M4 18h9"/><circle cx="18" cy="6" r="1.5" fill="currentColor" stroke="none"/></svg>
+                </span>
+                <div>
+                  <h2 id="raceTitle">Ranking race</h2>
+                  <p class="sub" id="raceNote"></p>
+                </div>
+              </div>
+              <div class="panel-actions">
+                <button type="button" class="pill-btn" id="raceSpeed" title="Toggle replay speed">1x</button>
+                <button type="button" class="pill-btn accent-soft" id="racePlay">Play</button>
+                <button type="button" class="exp-btn" data-expand aria-label="Expand panel" title="Expand"></button>
+              </div>
+            </div>
+            <div class="race-controls" id="raceControls">
+              <span class="race-day" id="raceDay"></span>
+              <input type="range" id="raceSlider" min="0" max="0" value="0" aria-label="Replay day">
+            </div>
+            <div class="race-stage" id="raceStage"></div>
+          </article>
+
+          <article class="panel" data-panel="dist">
+            <div class="panel-head">
+              <div class="panel-id">
+                <span class="head-ico">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12V6"/><path d="M10 12V4"/><path d="M14 12v6"/><path d="M18 12v4"/><path d="M3 12h18" opacity=".45"/></svg>
+                </span>
+                <div>
+                  <h2 id="distTitle">Bullish and bearish posts by day</h2>
+                  <p class="sub" id="distNote"></p>
+                </div>
+              </div>
+              <div class="panel-actions">
+                <button type="button" class="exp-btn" data-expand aria-label="Expand panel" title="Expand"></button>
+              </div>
+            </div>
+            <div id="distChart" class="chart"></div>
+          </article>
+        </div>
+
+        <article class="panel" data-panel="compare">
+          <div class="panel-head">
+            <div class="panel-id">
+              <span class="head-ico">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 3 9-9"/><circle cx="8" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="15" r="1.5" fill="currentColor" stroke="none"/><circle cx="21" cy="6" r="1.5" fill="currentColor" stroke="none"/></svg>
+              </span>
+              <div>
+                <h2>Compare stocks</h2>
+                <p class="sub" id="cmpNote"></p>
+              </div>
+            </div>
+            <div class="panel-actions">
+              <span class="seg" id="cmpMode" role="group" aria-label="Compare mode"></span>
+              <button type="button" class="exp-btn" data-expand aria-label="Expand panel" title="Expand"></button>
+            </div>
+          </div>
+          <div class="cmp-wrap">
+            <div id="cmpChart" class="chart cmp-chart"></div>
+            <div class="cmp-drawer" id="cmpDrawer">
+              <div class="cmp-drawer-head">
+                <button type="button" class="cmp-collapse" id="cmpCollapse" aria-expanded="true">
+                  <span id="cmpDrawerTitle">Select stocks</span>
+                  <span class="cmp-chev" aria-hidden="true">▾</span>
+                </button>
+                <div class="cmp-quick">
+                  <button type="button" class="link-mini" id="cmpToggleAll">None</button>
+                </div>
+              </div>
+              <div class="cmp-body" id="cmpBody">
+                <div class="cmp-presets" id="cmpPresets"></div>
+                <div class="cmp-list" id="cmpList"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel" data-panel="assets" id="assetsPanel">
+          <div class="panel-head">
+            <div class="panel-id">
+              <span class="head-ico">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
+              </span>
+              <div>
+                <h2>All stocks</h2>
+                <p class="sub">Select a column heading to sort, or click a row to open that stock.</p>
+              </div>
+            </div>
+            <div class="panel-actions">
+              <button type="button" class="pill-btn" data-csv="assets">Download CSV</button>
+              <button type="button" class="exp-btn" data-expand aria-label="Expand panel" title="Expand"></button>
+            </div>
+          </div>
+          <div class="scroll" id="assets"></div>
+        </article>
+      </section>
+
+      <!-- STOCK -->
+      <section id="p-stock" role="tabpanel" class="view" hidden>
+        <div class="stock-strip" id="stockStrip" role="list" aria-label="Quick stock switcher"></div>
+
+        <article class="panel stock-hero" id="stockHero">
+          <div class="stock-hero-left">
+            <div class="stock-hero-id">
+              <span id="stockHeroLogo"></span>
+              <div>
+                <div class="stock-hero-title-row">
+                  <h2 id="stockTitle"></h2>
+                  <span class="stock-hero-sub" id="stockCodeLocal"></span>
+                  <span class="chip" id="stockMoodChip"></span>
+                </div>
+                <div class="stock-hero-price-row">
+                  <span class="stock-hero-price" id="stockPrice"></span>
+                  <span class="stock-hero-cur" id="stockCurrency"></span>
+                  <span class="chip" id="stockDayChip"></span>
+                </div>
+                <p class="sub" id="stockAsOf"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="stock-hero-metrics" id="stockMetrics"></div>
+
+          <div class="stock-hero-pick">
+            <label class="ctrl-inline"><span>Stock</span><select id="stock"></select></label>
+          </div>
+        </article>
+
+        <div class="votes-bar-panel" id="stockVotesBar" hidden></div>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div class="panel-id">
+              <span class="head-ico">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 3 9-9"/><path d="M16 6h5v5"/></svg>
+              </span>
+              <div>
+                <h2>Price history &amp; forecast</h2>
+                <p class="sub" id="stockNote"></p>
+              </div>
+            </div>
+            <div class="panel-actions wrap-actions">
+              <span class="seg" id="range" role="group" aria-label="Price range"></span>
+              <label class="check-pill"><input type="checkbox" id="showLevels" checked><span>Support &amp; resistance</span></label>
+              <label class="check-pill"><input type="checkbox" id="showPred" checked><span>Prediction</span></label>
+              <button type="button" class="exp-btn" data-expand aria-label="Expand panel" title="Expand"></button>
+            </div>
+          </div>
+          <div id="price" class="chart tall-chart"></div>
+        </article>
+
+        <div class="bento-2">
+          <article class="panel">
+            <div class="panel-head">
+              <div class="panel-id">
+                <span class="head-ico">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="14" r="2"/><circle cx="12" cy="9" r="2.2"/><circle cx="18" cy="12" r="2"/><circle cx="12" cy="17" r="1.5" opacity=".45"/><circle cx="18" cy="18" r="1.5" opacity=".45"/></svg>
+                </span>
+                <div>
+                  <h2>Price by session</h2>
+                  <p class="sub">Last 20 sessions: dot columns from low to high, close glowing bright.</p>
+                </div>
+              </div>
+              <div class="panel-actions">
+                <button type="button" class="exp-btn" data-expand aria-label="Expand panel" title="Expand"></button>
+              </div>
+            </div>
+            <div id="stockSession" class="chart s" style="height:270px"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <div class="panel-id">
+                <span class="head-ico">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h4l2-6 4 12 2-6h4"/></svg>
+                </span>
+                <div>
+                  <h2>Mood over time</h2>
+                  <p class="sub" id="moodNote"></p>
+                </div>
+              </div>
+              <div class="panel-actions">
+                <span class="seg" id="step" role="group" aria-label="Group by"></span>
+                <button type="button" class="exp-btn" data-expand aria-label="Expand panel" title="Expand"></button>
+              </div>
+            </div>
+            <div id="moodTime" class="chart s" style="height:270px"></div>
+          </article>
+        </div>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div class="panel-id">
+              <span class="head-ico">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20V10"/><path d="M12 20V4"/><path d="M18 20v-7"/></svg>
+              </span>
+              <div>
+                <h2>Posts and articles over time</h2>
+                <p class="sub">Forum posts and news articles counted separately.</p>
+              </div>
+            </div>
+          </div>
+          <div id="countTime" class="chart s" style="height:260px"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div class="panel-id">
+              <span class="head-ico">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+              </span>
+              <div><h2>News about this stock</h2></div>
+            </div>
+          </div>
+          <div class="scroll tall" id="stockNews"></div>
+        </article>
+      </section>
+
+      <!-- MOOD -->
+      <section id="p-mood" role="tabpanel" class="view" hidden>
+        <article class="panel">
+          <div class="panel-head">
+            <div class="panel-id">
+              <span class="head-ico">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              </span>
+              <div>
+                <h2 id="heatTitle"></h2>
+                <p class="sub" id="heatNote">Choose a cell to open that stock. Blank cells have no items.</p>
+              </div>
+            </div>
+            <div class="panel-actions wrap-actions">
+              <span class="seg" id="heatKind" role="group" aria-label="Source"></span>
+              <span class="seg" id="heatWhat" role="group" aria-label="Show"></span>
+              <button type="button" class="exp-btn" data-expand aria-label="Expand panel" title="Expand"></button>
+            </div>
+          </div>
+          <div id="heat" class="chart"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div class="panel-id">
+              <span class="head-ico">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="16" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="17" cy="7" r="2"/><circle cx="16" cy="15" r="2"/></svg>
+              </span>
+              <div>
+                <h2>Does sentiment come before price moves?</h2>
+                <p class="sub" id="linkNote"></p>
+              </div>
+            </div>
+            <div class="panel-actions">
+              <label class="ctrl-inline"><span>Signal</span><select id="signal"></select></label>
+              <button type="button" class="exp-btn" data-expand aria-label="Expand panel" title="Expand"></button>
+            </div>
+          </div>
+          <div id="scatter" class="chart tall-chart"></div>
+          <div id="linkTable" class="scroll"></div>
+        </article>
+      </section>
+
+      <!-- NEWS -->
+      <section id="p-news" role="tabpanel" class="view" hidden>
+        <div class="kpi-strip" id="newsKpis"></div>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div class="panel-id">
+              <span class="head-ico">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8"/><path d="M8 13h8"/><path d="M8 17h4"/></svg>
+              </span>
+              <div>
+                <h2>News articles</h2>
+                <p class="sub" id="newsCount" aria-live="polite"></p>
+              </div>
+            </div>
+            <div class="panel-actions wrap-actions">
+              <label class="ctrl-inline"><span>Search</span><input id="q" type="search" placeholder="Stock, headline, or site"></label>
+              <label class="ctrl-inline"><span>Stock</span><select id="newsStock"></select></label>
+              <label class="ctrl-inline"><span>Mood</span><select id="newsMood"></select></label>
+              <button type="button" class="pill-btn" data-csv="news">Download CSV</button>
+              <button type="button" class="exp-btn" data-expand aria-label="Expand panel" title="Expand"></button>
+            </div>
+          </div>
+          <div class="news-quick-hits" id="newsQuickHits" hidden></div>
+          <div class="scroll tall" id="newsTable"></div>
+        </article>
+      </section>
+
+      <!-- MODEL TESTS -->
+      <section id="p-tests" role="tabpanel" class="view" hidden>
+        <article class="panel compact-lead" id="testLead"></article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div class="panel-id">
+              <span class="head-ico">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10"/><path d="M4 12h16"/><path d="M4 18h12"/></svg>
+              </span>
+              <div>
+                <h2 id="missTitle"></h2>
+                <p class="sub">Average miss as a percentage of the price. Shorter bars are better.</p>
+              </div>
+            </div>
+            <div class="panel-actions">
+              <label class="ctrl-inline"><span>Results</span><select id="run"></select></label>
+              <button type="button" class="exp-btn" data-expand aria-label="Expand panel" title="Expand"></button>
+            </div>
+          </div>
+          <div id="miss" class="chart s"></div>
+          <div class="scroll" id="missTable"></div>
+        </article>
+
+        <div class="bento-2">
+          <article class="panel">
+            <div class="panel-head">
+              <div class="panel-id">
+                <span class="head-ico">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 20 4" opacity=".4"/><circle cx="9" cy="14" r="2"/><circle cx="15" cy="9" r="2"/></svg>
+                </span>
+                <div>
+                  <h2>Every test prediction</h2>
+                  <p class="sub">Each dot is one prediction. A good model puts dots along the diagonal line.</p>
+                </div>
+              </div>
+              <div class="panel-actions">
+                <span class="seg" id="who" role="group" aria-label="Model"></span>
+                <button type="button" class="exp-btn" data-expand aria-label="Expand panel" title="Expand"></button>
+              </div>
+            </div>
+            <div id="dots" class="chart"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <div class="panel-id">
+                <span class="head-ico">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18c4 0 6-12 10-12s4 6 8 6"/></svg>
+                </span>
+                <div>
+                  <h2>How strong must a signal be for the test to notice?</h2>
+                  <p class="sub">Signals of known strength were planted in the real next-hour rows, 40 times each.</p>
+                </div>
+              </div>
+              <div class="panel-actions">
+                <button type="button" class="exp-btn" data-expand aria-label="Expand panel" title="Expand"></button>
+              </div>
+            </div>
+            <div id="sense" class="chart"></div>
+          </article>
+        </div>
+
+        <div class="bento-2">
+          <article class="panel">
+            <div class="panel-head">
+              <div class="panel-id">
+                <span class="head-ico">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                </span>
+                <div>
+                  <h2>Price only, last 12 months</h2>
+                  <p class="sub">This longer test uses no sentiment.</p>
+                </div>
+              </div>
+            </div>
+            <div class="scroll" id="longTable"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <div class="panel-id">
+                <span class="head-ico">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+                </span>
+                <div><h2>Predictions checked against real prices</h2></div>
+              </div>
+            </div>
+            <div class="scroll" id="forward"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- DATA AUDIT -->
+      <section id="p-audit" role="tabpanel" class="view" hidden>
+        <article class="panel">
+          <div class="panel-head">
+            <div class="panel-id">
+              <span class="head-ico">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v5c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V7z"/></svg>
+              </span>
+              <div>
+                <h2>Audit findings</h2>
+                <p class="sub" id="auditNote"></p>
+              </div>
+            </div>
+            <div class="panel-actions wrap-actions">
+              <label class="ctrl-inline"><span>Category</span><select id="aGroup"></select></label>
+              <label class="ctrl-inline"><span>Status</span><select id="aStatus"></select></label>
+            </div>
+          </div>
+          <div id="findings"></div>
+        </article>
+
+        <div class="bento-2">
+          <article class="panel">
+            <div class="panel-head">
+              <div class="panel-id">
+                <span class="head-ico">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                </span>
+                <div>
+                  <h2>Automatic checks</h2>
+                  <p class="sub">These run again with every <code>python -m hsent audit</code>.</p>
+                </div>
+              </div>
+            </div>
+            <div class="scroll" id="checks"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <div class="panel-id">
+                <span class="head-ico">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>
+                </span>
+                <div><h2>Where the data comes from</h2></div>
+              </div>
+            </div>
+            <div class="scroll" id="sources"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- KOREAN MODEL -->
+      <section id="p-korean" role="tabpanel" class="view" hidden>
+        <article class="panel">
+          <div class="panel-head">
+            <div class="panel-id">
+              <span class="head-ico">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h7v6H4z"/><path d="M15 4v16"/><path d="M15 11h5"/></svg>
+              </span>
+              <div><h2>Improving the Korean sentiment model</h2></div>
+            </div>
+          </div>
+          <ol class="steps" id="steps"></ol>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div class="panel-id">
+              <span class="head-ico">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h12"/><path d="M4 12h16"/><path d="M4 17h9"/></svg>
+              </span>
+              <div>
+                <h2 id="engTitle"></h2>
+                <p class="sub" id="engNote"></p>
+              </div>
+            </div>
+            <div class="panel-actions wrap-actions">
+              <span class="seg" id="split" role="group" aria-label="Posts"></span>
+              <label class="ctrl-inline"><span>Measure</span><select id="engMetric"></select></label>
+              <button type="button" class="exp-btn" data-expand aria-label="Expand panel" title="Expand"></button>
+            </div>
+          </div>
+          <div id="engines" class="chart s" style="height:290px"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div class="panel-id">
+              <span class="head-ico">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M9 4v16"/></svg>
+              </span>
+              <div>
+                <h2>The engines side by side</h2>
+                <p class="sub" id="idNote"></p>
+              </div>
+            </div>
+          </div>
+          <div class="scroll" id="identity"></div>
+        </article>
+
+        <div class="bento-2">
+          <article class="panel">
+            <div class="panel-head">
+              <div class="panel-id">
+                <span class="head-ico">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/><path d="M3 9h18"/><path d="M3 15h18"/></svg>
+                </span>
+                <div>
+                  <h2>Where an engine goes wrong</h2>
+                  <p class="sub">Rows are the label, columns are the engine's answer.</p>
+                </div>
+              </div>
+              <div class="panel-actions">
+                <label class="ctrl-inline"><span>Engine</span><select id="engPick"></select></label>
+              </div>
+            </div>
+            <div id="matrix" class="chart s" style="height:290px"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <div class="panel-id">
+                <span class="head-ico">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="m5 10 7-7 7 7"/></svg>
+                </span>
+                <div>
+                  <h2>Which model to fine-tune?</h2>
+                  <p class="sub" id="pilotNote"></p>
+                </div>
+              </div>
+            </div>
+            <div class="scroll" id="pilot"></div>
+          </article>
+        </div>
+
+        <div id="unsure" class="view">
+          <article class="panel compact-lead" id="unsureLead"></article>
+          <div class="bento-2">
+            <article class="panel">
+              <div class="panel-head">
+                <div class="panel-id">
+                  <span class="head-ico">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><circle cx="12" cy="16" r="1" fill="currentColor" stroke="none"/></svg>
+                  </span>
+                  <div>
+                    <h2>Which answers are least reliable?</h2>
+                    <p class="sub" id="answerNote"></p>
+                  </div>
+                </div>
+              </div>
+              <div class="scroll" id="answers"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-head">
+                <div class="panel-id">
+                  <span class="head-ico">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20v-6"/><path d="M12 20V8"/><path d="M18 20v-9"/></svg>
+                  </span>
+                  <div>
+                    <h2>Is the uncertainty score useful?</h2>
+                    <p class="sub" id="bandNote"></p>
+                  </div>
+                </div>
+              </div>
+              <div id="bands" class="chart s"></div>
+            </article>
+          </div>
+
+          <div class="bento-2">
+            <article class="panel">
+              <div class="panel-head">
+                <div class="panel-id">
+                  <span class="head-ico">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 12h16"/><path d="M12 4v16"/></svg>
+                  </span>
+                  <div>
+                    <h2>Where the two engines differ</h2>
+                    <p class="sub">Every post in the 10 days. Rows are NLI's answer, columns are the benchmark's.</p>
+                  </div>
+                </div>
+              </div>
+              <div id="cross" class="chart s" style="height:290px"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-head">
+                <div class="panel-id">
+                  <span class="head-ico">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/></svg>
+                  </span>
+                  <div>
+                    <h2>Korean stocks under each engine</h2>
+                    <p class="sub">Average score of all posts, from −1 (bearish) to +1 (bullish). Click a row to open that stock.</p>
+                  </div>
+                </div>
+              </div>
+              <div class="scroll" id="byStock"></div>
+            </article>
+          </div>
+
+          <article class="panel">
+            <div class="panel-head">
+              <div class="panel-id">
+                <span class="head-ico">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><circle cx="4" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1" fill="currentColor" stroke="none"/></svg>
+                </span>
+                <div>
+                  <h2>The least certain posts</h2>
+                  <p class="sub" id="worstNote"></p>
+                </div>
+              </div>
+              <div class="panel-actions">
+                <button type="button" class="pill-btn" data-csv="unsure">Download CSV</button>
+              </div>
+            </div>
+            <div class="scroll tall" id="worst"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+{% if mode == "hosted" %}
+<script src="./assets/plotly.min.js"></script>
+<script>
+fetch('./data.json')
+  .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+  .then(function(data){
+    window.D=data;
+    var s=document.createElement('script');
+    s.src='./assets/app.js';
+    s.onload=function(){var l=document.getElementById('bootLoader');if(l)l.remove();};
+    document.body.appendChild(s);
+  })
+  .catch(function(err){
+    var l=document.getElementById('bootLoader');
+    if(l)l.textContent='Could not load ./data.json ('+err.message+'). Serve this folder with "python -m hsent serve" or open reports/dashboard.html offline.';
+  });
+</script>
+{% else %}
+<script>{{ plotly|safe }}</script>
+<script>const D={{ data|safe }};</script>
+<script>{{ js|safe }}</script>
+{% endif %}
+</body>
+</html>

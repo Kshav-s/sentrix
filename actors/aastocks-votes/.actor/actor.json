@@ -1,0 +1,9 @@
+{
+  "actorSpecification": 1,
+  "name": "aastocks-reader-votes",
+  "title": "AAStocks reader votes",
+  "version": "0.1",
+  "buildTag": "latest",
+  "dockerfile": "../Dockerfile",
+  "input": "./input_schema.json"
+}

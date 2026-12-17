@@ -1,0 +1,22 @@
+# Secrets & local environment (NEVER commit .env)
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Raw scraped data, caches, local models, and raw-text tables (forum terms forbid republishing)
+data/raw/
+data/cache/
+data/processed/
+data/baselines/
+data/eval/*.csv
+models/
+_other_session_backup/
+
+# Local-only report artifacts (label_korean_posts.html contains raw forum posts; reports/site/ is tracked for Vercel)
+reports/label_korean_posts.html
+reports/dashboard.html
+reports/dashboard_data.json
+reports/report.html

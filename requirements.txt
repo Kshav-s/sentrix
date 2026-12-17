@@ -1,0 +1,15 @@
+pandas==3.1.2
+numpy==2.4.6
+scikit-learn==1.9.1
+yfinance==1.8.0
+plotly==7.2.0
+requests==2.34.2
+PyYAML==6.0.5
+python-dotenv==1.2.4
+beautifulsoup4==4.15.0
+lxml==6.2.1
+pyarrow==26.0.1
+exchange_calendars==4.13.4
+Jinja2==3.1.6
+tzdata==2026.6
+pytest==9.2.0

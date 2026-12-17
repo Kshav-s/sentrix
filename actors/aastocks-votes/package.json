@@ -1,0 +1,9 @@
+{
+  "name": "aastocks-reader-votes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {"start": "node src/main.js"},
+  "dependencies": {"apify": "^3.4.0"}
+}

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HKEX and KRX sentiment price report</title>
+<style>
+:root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--line:rgba(11,11,11,.10);--blue:#257de0;--red:#ec4647;--up:#006c10;--down:#b3261e;--wash:#f2f6fc}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--line:rgba(255,255,255,.12);--blue:#338ced;--red:#eb6263;--up:#53c556;--down:#ff8a80;--wash:#16202c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1320px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:28px;line-height:1.2;margin:0 0 4px}h2{font-size:20px;margin:44px 0 4px}h3{font-size:16px;margin:24px 0 8px}
+h3 .sub{font-weight:400}
+p{margin:4px 0 12px;max-width:78ch}.sub{color:var(--ink2)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:14px 0}
+.finding{background:var(--wash);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:18px 0}
+.finding strong{font-size:17px}.finding p:last-child{margin-bottom:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--grid);vertical-align:top}
+th{color:var(--ink2);font-weight:600}tbody tr:last-child td{border-bottom:0}
+.n{text-align:right;font-variant-numeric:tabular-nums}td.n{white-space:nowrap}
+small{display:block;color:var(--ink2);font-size:12.5px;font-weight:400;white-space:nowrap}
+small.up,.up{color:var(--up)}small.down,.down{color:var(--down)}.none{color:var(--ink2)}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0}
+button{font:inherit;font-size:14px;padding:6px 12px;border-radius:8px;border:1px solid var(--axis);background:var(--surface);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.chart{height:360px}.chart.short{height:210px}
+li{margin:4px 0;max-width:78ch}
+</style>
+</head>
+<body><main>
+<h1>HKEX and KRX sentiment price report</h1>
+<p class="sub">Generated {{ generated }}. Ten assets on two exchanges, with a next-hour and a next-close prediction for each.</p>
+
+<div class="finding">
+{% if beat %}
+<strong>The price-only model beat "the price stays the same" for {{ beat|join(' and ') }}.</strong>
+{% else %}
+<strong>The price-only model does not beat simply assuming the price stays the same.</strong>
+{% endif %}
+<p>Over the last 12 months it missed the next trading hour by {{ '%.2f'|format(overall.hour.mae) }}% on average, against {{ '%.2f'|format(overall.hour.mae_no_change) }}% for "no change". For the next close it missed by {{ '%.2f'|format(overall.day.mae) }}%, against {{ '%.2f'|format(overall.day.mae_no_change) }}%.
+{% if not beat %}Treat the predicted prices below as illustrations, not trading advice. A position is only suggested by a model that has passed this test.{% endif %}</p>
+{% if not any_sentiment %}<p><b>Sentiment is not included yet.</b> Collected posts still need scoring, which waits for a sentiment engine to be chosen. Until then those columns are left empty instead of being estimated.</p>
+{% elif helped %}<p><b>Adding sentiment made predictions better for {% for h in helped %}{{ h.exchange }} {{ 'next hour' if h.horizon=='hour' else 'next close' }}{{ ', ' if not loop.last }}{% endfor %}.</b> The evidence covers only a few sessions; see Test 2.</p>
+{% elif n_tested %}<p><b>Adding sentiment has not been shown to improve predictions.</b> This covers only a few sessions, so it does not rule out a small effect; see Test 2.</p>
+{% else %}<p><b>There is not enough data yet to say whether sentiment helps.</b></p>{% endif %}
+</div>
+
+<h2>Assets by exchange</h2>
+{% for x in exchanges %}
+<h3>{{ x.key }} <span class="sub">· prices in {{ x.currency }}, last close {{ x.as_of }}</span></h3>
+<div class="bar" data-sort-for="{{ x.key }}"><span class="sub">Sort by</span>
+<button data-key="mentions"{{ '' if x.has_posts else ' disabled' }}>Mentions</button>
+<button data-key="sentiment"{{ '' if x.has_mood else ' disabled' }}>Sentiment</button>
+<button data-key="trend">Market direction</button>
+<button data-key="move">Predicted move</button></div>
+<div class="card scroll"><table id="t-{{ x.key }}">
+<thead><tr><th>Asset</th><th class="n">Price</th><th class="n">Mentions<small>latest 10 days</small></th><th>Sentiment</th>{% if x.has_votes %}<th class="n">Reader votes<small>AAStocks news</small></th>{% endif %}<th>Market direction</th><th class="n">Support</th><th class="n">Resistance</th><th class="n">Predicted next hour<small>{{ x.hour }}</small></th><th class="n">Predicted next close<small>{{ x.day }}</small></th><th>Position</th></tr></thead>
+<tbody>
+{% for a in x.rows %}
+<tr data-mentions="{{ -1 if isna(a.mentions) else a.mentions }}" data-sentiment="{{ -9 if isna(a.sentiment) else a.sentiment }}" data-trend="{{ {'Up':1000,'Mixed':0,'Down':-1000}[a.trend] + a.ret5 }}" data-move="{{ a.day_move_pct }}">
+<td><b>{{ a.name }}</b><small>{{ a.code }} · {{ a.local }}</small></td>
+<td class="n">{{ a.price|money(a.currency) }}<small class="{{ 'up' if a.day_pct>0 else 'down' if a.day_pct<0 else '' }}">{{ '%+.1f'|format(a.day_pct) }}% on the day</small></td>
+<td class="n">{% if isna(a.mentions) %}<span class="none">Not collected</span>{% else %}{{ 'at least ' if a.mentions_at_least }}{{ '{:,}'.format(a.mentions|int) }}{% endif %}</td>
+<td>{% if not isna(a.sentiment) %}{{ a.mood }}<small>{{ '%+.2f'|format(a.sentiment) }}, scale −1 to +1</small>{% else %}<span class="none">{{ 'Not collected' if isna(a.mentions) else 'Not scored' if a.mentions else 'No posts' }}</span>{% endif %}
+{% for n in a.notes %}<small>⚑ {{ n }}</small>{% endfor %}</td>
+{% if x.has_votes %}<td class="n">{% if isna(a.bullish_share) %}<span class="none">Not collected</span>{% else %}{{ '%.0f'|format(a.bullish_share*100) }}% bullish<small>{{ '{:,}'.format(a.votes|int) }} votes</small>{% endif %}</td>{% endif %}
+<td><span class="{{ {'Up':'up','Down':'down','Mixed':''}[a.trend] }}">{{ {'Up':'▲ Up','Down':'▼ Down','Mixed':'◆ Mixed'}[a.trend] }}</span><small>{{ '%+.1f'|format(a.ret5) }}% in 5 sessions</small></td>
+{% for k in ('support','resistance') %}
+<td class="n">{% if isna(a[k]) %}<span class="none">None in 6 months</span>{% else %}{{ a[k]|money(a.currency) }}<small>{{ a[k+'_touches']|int }} touch{{ 'es' if a[k+'_touches']>1 }}</small>{% endif %}</td>
+{% endfor %}
+{% for h in ('hour','day') %}
+<td class="n">{{ a[h+'_predicted']|money(a.currency) }} ({{ '%+.2f'|format(a[h+'_move_pct']) }}%)<small>{{ a[h+'_low']|money(a.currency) }} to {{ a[h+'_high']|money(a.currency) }}</small></td>
+{% endfor %}
+<td>{% if a.hour_position==a.day_position %}{{ a.hour_position }}{% else %}Hour: {{ a.hour_position }}<br>Close: {{ a.day_position }}{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+{% endfor %}
+<p class="sub">The range under each prediction would have held about 80% of past test outcomes for that exchange. Market direction is "Up" when the price is above its 20-session average and higher than 5 sessions ago, and "Down" when both are reversed. Position is the model's suggestion, not a real holding.</p>
+
+<h2>Price, support and resistance</h2>
+<div class="bar" id="pick">{% for x in exchanges %}{% for a in x.rows %}<button data-s="{{ a.symbol }}">{{ a.name }}</button>{% endfor %}{% endfor %}</div>
+<div class="card"><div id="price" class="chart"></div><div id="mood"></div></div>
+
+<h2>How good are the predictions?</h2>
+<p>Each model was tested only on prices that came after its training data. "Skill" is how much smaller its average miss was than assuming no change: above 0% is better, below 0% is worse. Small print shows the 95% range.</p>
+<h3>Test 1: prices only, last 12 months</h3>
+<p class="sub">This test uses no sentiment. Sentiment history for this period was not collected, and none has been simulated.</p>
+{% macro results(rows, versus=false) %}
+<div class="card scroll"><table><thead><tr><th>Predicting</th><th>Model</th><th>Exchange</th><th class="n">Predictions</th><th class="n">Average miss</th><th class="n">No-change miss</th><th class="n">Skill</th>{% if versus %}<th class="n">Against price only</th>{% endif %}<th class="n">Direction right</th><th>Result</th></tr></thead><tbody>
+{% for r in rows %}
+<tr><td>{{ 'Next hour' if r.horizon=='hour' else 'Next close' }}</td><td>{{ r.model_name }}</td><td>{{ r.exchange }}</td><td class="n">{{ '{:,}'.format(r.n) }}<small>at {{ '{:,}'.format(r.n_cutoffs) }} times</small></td><td class="n">{{ '%.2f'|format(r.mae) }}%</td><td class="n">{{ '%.2f'|format(r.mae_no_change) }}%</td><td class="n">{{ '%+.1f'|format(r.skill*100) }}%{% if not isna(r.skill_lo) %}<small>{{ '%+.1f'|format(r.skill_lo*100) }} to {{ '%+.1f'|format(r.skill_hi*100) }}</small>{% endif %}</td>{% if versus %}<td class="n">{% if isna(r.gain) %}–{% else %}{{ '%+.1f'|format(r.gain*100) }}%{% if not isna(r.gain_lo) %}<small>{{ '%+.1f'|format(r.gain_lo*100) }} to {{ '%+.1f'|format(r.gain_hi*100) }}</small>{% endif %}{% endif %}</td>{% endif %}<td class="n">{% if isna(r.accuracy) %}–{% else %}{{ '%.0f'|format(r.accuracy*100) }}%{% if not isna(r.acc_lo) %}<small>{{ '%.0f'|format(r.acc_lo*100) }} to {{ '%.0f'|format(r.acc_hi*100) }}</small>{% endif %}{% endif %}</td><td>{{ r.verdict|capitalize }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% endmacro %}
+{{ results(long) }}
+<h3>Test 2: does sentiment help?</h3>
+<p>Hong Kong and Korea are tested separately. In each, both models are trained and tested on the same rows, using only times when sentiment was really collected. Hong Kong uses news only, because LIHKG has almost no posts about these stocks.</p>
+<ul>
+{% for s in status %}<li><b>{{ s.exchange }}, {{ 'next hour' if s.horizon=='hour' else 'next close' }}:</b> {{ 'Enough data to compare.' if s.enough else 'Not enough data to compare.' }} {{ s.reason }}</li>
+{% endfor %}
+</ul>
+{% if window %}{{ results(window, true) }}<p class="sub">"Against price only" is how much smaller the misses became after adding sentiment; above 0% is better. Where there is not enough data, these rows are shown for completeness and are not evidence either way.</p>{% endif %}
+{% if links %}
+<h3>Does sentiment line up with the next move?</h3>
+<p>This checks each sentiment signal on its own, with no model. A link of 0 means none, +1 means higher readings always came before higher returns, and −1 means the reverse. A range that includes 0 is not evidence of a link.</p>
+<div class="card scroll"><table><thead><tr><th>Exchange</th><th>Predicting</th><th>Signal</th><th class="n">Rows</th><th class="n">Link (−1 to +1)</th></tr></thead><tbody>
+{% for r in links %}
+<tr><td>{{ r.exchange }}</td><td>{{ 'Next hour' if r.horizon=='hour' else 'Next close' }}</td><td>{{ {'sent_24h':'Mood of posts, last 24 hours','mentions_rel':'Post volume against usual','news_72h':'Mood of news, last 3 days'}[r.feature] }}</td><td class="n">{{ r.n }}<small>at {{ r.n_cutoffs }} times</small></td><td class="n">{% if isna(r.link) %}–{% else %}{{ '%+.2f'|format(r.link) }}<small>{% if isna(r.link_lo) %}too few times to judge{% else %}{{ '%+.2f'|format(r.link_lo) }} to {{ '%+.2f'|format(r.link_hi) }}{% endif %}</small>{% endif %}</td></tr>
+{% endfor %}
+</tbody></table></div>{% endif %}
+<h3>Forward check</h3>
+{% if checked %}
+<ul>{% for h,c in checked.items() %}<li><b>{{ 'Next hour' if h=='hour' else 'Next close' }}:</b> {{ c.n }} logged predictions checked. Average miss {{ '%.2f'|format(c.err) }}%, against {{ '%.2f'|format(c.base) }}% for no change. The real price fell inside the range {{ '%.0f'|format(c.inside*100) }}% of the time.</li>{% endfor %}</ul>
+{% else %}
+<p>The predictions above have been logged, but their target times have not passed yet. Run <code>python -m hsent verify</code> after the next session to check them.</p>
+{% endif %}
+
+<h2>What data is behind this</h2>
+<div class="card scroll"><table><thead><tr><th>Exchange</th><th>Source</th><th class="n">Items, latest 10 days</th><th class="n">Older posts</th><th>Period covered</th><th>Status</th></tr></thead><tbody>
+{% for s in sources %}
+<tr><td>{{ s.exchange }}</td><td>{{ s.source }}</td><td class="n">{{ '–' if s.latest is none else '{:,}'.format(s.latest) }}</td><td class="n">{{ '–' if s.historical is none else '{:,}'.format(s.historical) }}</td><td>{{ s.span }}</td><td>{{ s.state }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+
+<h3>Sentiment engine by language</h3>
+{% if evaluation %}
+<div class="card scroll"><table><thead><tr><th>Language</th><th>Engine</th><th class="n">Labelled posts</th><th class="n">Score (macro F1, 0 to 1)</th><th class="n">Bearish found</th><th class="n">Neutral found</th><th class="n">Bullish found</th><th class="n">Labels checked by a person</th></tr></thead><tbody>
+{% for r in evaluation %}
+<tr><td>{{ {'zh':'Chinese','ko':'Korean','en':'English'}[r.lang] }}</td><td>{{ r.engine }}{% if engine[r.lang]==r.engine %}<small>in use</small>{% endif %}</td><td class="n">{{ r.n }}</td><td class="n">{{ '%.2f'|format(r.macro_f1) }}<small>{{ '%.2f'|format(r.f1_lo) }} to {{ '%.2f'|format(r.f1_hi) }}</small></td><td class="n">{{ '%.0f'|format(r.recall_bearish*100) }}%</td><td class="n">{{ '%.0f'|format(r.recall_neutral*100) }}%</td><td class="n">{{ '%.0f'|format(r.recall_bullish*100) }}%</td><td class="n">{{ r.human_checked }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}<p>Not evaluated yet. Engines will be compared on labelled Chinese, Korean and English posts before one is chosen.</p>{% endif %}
+
+<h2>Limits</h2>
+<ul>
+<li>Ten days of posts cover about eight trading sessions, so any sentiment result is weak evidence.</li>
+<li>Likes, views and replies are read when posts are collected, so they include later activity. The models do not use them.</li>
+<li>AAStocks reader votes are totals at the time they were read, with no voting dates. They are shown for information and not used in predictions. Some news items are listed under several stocks, so their votes count for each.</li>
+<li>News with a date but no time counts as known only from the end of that day.</li>
+<li>For Korean stocks, the 15:30 price comes from the official daily close, because the hourly feed stops at 15:00.</li>
+<li>Forums rarely publish follower counts or reposts. Those fields are left empty.</li>
+</ul>
+</main>
+<script>{{ plotly|safe }}</script>
+<script>
+const D={{ data|safe }};
+const css=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+let cur;
+function draw(){
+  const c=D[cur],ink=css('--ink'),ink2=css('--ink2'),grid=css('--grid'),krw=c.currency==='KRW',fmt=krw?',.0f':',.2f';
+  const base={paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{family:'system-ui,-apple-system,Segoe UI,sans-serif',color:ink2,size:13},hoverlabel:{bgcolor:css('--surface'),font:{color:ink}},showlegend:false};
+  const opts={displayModeBar:false,responsive:true},shapes=[],annotations=[];
+  for(const [k,label] of [['support','Support'],['resistance','Resistance']]) if(c[k]!=null){
+    shapes.push({type:'line',layer:'below',xref:'paper',x0:0,x1:1,y0:c[k],y1:c[k],line:{color:ink2,width:1.5,dash:'6px,4px'}});
+    annotations.push({xref:'paper',x:1.005,y:c[k],xanchor:'left',yanchor:'middle',align:'left',showarrow:false,text:label+'<br>'+c[k].toLocaleString('en',{maximumFractionDigits:krw?0:2}),font:{color:ink,size:12}});
+  }
+  if(annotations.length===2){const ys=[...c.close,c.support,c.resistance],span=Math.max(...ys)-Math.min(...ys);
+    if((c.resistance-c.support)/span<.14){annotations[0].yanchor='top';annotations[1].yanchor='bottom'}}
+  Plotly.react('price',[{x:c.dates,y:c.close,mode:'lines',line:{color:css('--blue'),width:2},hovertemplate:'%{x|%d %b %Y}<br>Close %{y:'+fmt+'} '+c.currency+'<extra></extra>'}],
+   {...base,title:{text:c.name+': daily close, last 6 months ('+c.currency+')',x:0,xanchor:'left',font:{size:15,color:ink}},margin:{l:74,r:92,t:44,b:36},hovermode:'x',
+    xaxis:{showgrid:false,linecolor:css('--axis'),showspikes:true,spikethickness:1,spikecolor:ink2,spikedash:'solid',spikemode:'across'},yaxis:{gridcolor:grid,zeroline:false,tickformat:krw?',.0f':',~f'},shapes,annotations},opts);
+  const m=document.getElementById('mood');
+  if(!c.sent_t.length){if(m.className)Plotly.purge(m);m.className='';m.innerHTML='<p class="sub">No posts have been scored for '+c.name+' yet.</p>';return}
+  if(!m.className){m.innerHTML='';m.className='chart short'}
+  Plotly.react(m,[{type:'bar',x:c.sent_t,y:c.sent_v,customdata:c.sent_n,width:864e5*.4,marker:{color:c.sent_v.map(v=>css(v<0?'--red':'--blue')),cornerradius:4},hovertemplate:'%{x|%d %b}<br>Average sentiment %{y:+.2f}<br>%{customdata} posts<extra></extra>'}],
+   {...base,title:{text:'Average sentiment per day, latest 10 days (above zero is bullish)',x:0,xanchor:'left',font:{size:15,color:ink}},margin:{l:74,r:92,t:44,b:36},xaxis:{type:'date',showgrid:false,tickformat:'%d %b'},yaxis:{gridcolor:grid,zerolinecolor:css('--axis'),tickformat:'+.2f'}},opts);
+}
+function pick(s){cur=s;document.querySelectorAll('#pick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));draw()}
+document.querySelectorAll('#pick button').forEach(b=>b.onclick=()=>pick(b.dataset.s));
+document.querySelectorAll('[data-sort-for]').forEach(bar=>bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  const body=document.querySelector('#t-'+bar.dataset.sortFor+' tbody');
+  [...body.rows].sort((p,q)=>q.dataset[b.dataset.key]-p.dataset[b.dataset.key]).forEach(r=>body.append(r));
+  bar.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+}));
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);
+pick(document.querySelector('#pick button').dataset.s);
+</script>
+</body></html>

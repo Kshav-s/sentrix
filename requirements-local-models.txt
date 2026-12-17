@@ -1,0 +1,7 @@
+# Only needed for the free local sentiment engines (xlmr, finbert, nli). About 5 GB with model files.
+# NVIDIA GPU:  pip install torch --index-url https://download.pytorch.org/whl/cu128
+torch
+transformers
+sentencepiece
+protobuf
+tiktoken

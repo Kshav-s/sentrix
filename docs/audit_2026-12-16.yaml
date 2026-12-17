@@ -1,0 +1,164 @@
+# Findings of the data audit. The dashboard shows this list. Status: fixed, partly fixed, open, passed.
+date: 16 Dec 2026
+findings:
+  - group: labels
+    severity: high
+    status: open
+    title: No label has been checked by a person
+    found: All 627 labels so far are AI drafts. Every engine score is agreement with those drafts, not proven accuracy.
+    action: There is no Korean reviewer at the moment. Scores are shown as agreement with AI drafts, and no model is trained on those drafts. The checking page stays ready.
+  - group: labels
+    severity: high
+    status: open
+    title: The Korean engine in use is weaker than a constant guess on forum posts
+    found: On 299 unseen Naver posts, NLI agreed with 45% of the labels. Answering "bearish" every time agrees with 57%.
+    action: You decided on 17 Dec to keep NLI. The best alternative, XLM-R with BGE-M3, agrees with 63% of the labels and stays as the benchmark. It did not improve the price predictions either.
+  - group: labels
+    severity: high
+    status: open
+    title: Many of the Korean engine's "neutral" answers look wrong
+    found: Only 31% of NLI's 190 "neutral" answers on labelled posts agree with the AI-drafted labels, and 55% of them are labelled bearish. Its "bearish" answers agree 74% of the time.
+    action: The Korean model tab now shows how unsure the models are about every post. Treating the least certain posts as neutral did not change the price predictions (1.9% smaller miss either way).
+  - group: labels
+    severity: medium
+    status: fixed
+    title: Forum and news labels were mixed when the engine was chosen
+    found: NLI looked best for Korean partly because 30 of the 130 labels were news. Forum posts are over 99% of the Korean text we score.
+    action: Korean forum posts now have their own label set, and posts and news can use different engines.
+  - group: labels
+    severity: medium
+    status: open
+    title: Chinese results say little about Hong Kong forum posts
+    found: Only 25 of the 95 Chinese labels are forum posts, and 24 of those are neutral.
+    action: Needs more Hong Kong posts. LIHKG gave only 34 usable posts in 10 days.
+  - group: labels
+    severity: medium
+    status: open
+    title: The Chinese engine scores some bad news as bullish
+    found: 5 of 8 Chinese headlines about a price fall or a target cut scored bullish. Two are plain falls, and three say the broker cut its target but kept a buy rating. English got 3 of 31 wrong and Korean 0 of 20.
+    example: '"Alibaba falls 3.04% during trading" (in Chinese) scored +0.97. The article also says brokers still like the company.'
+    action: FinBERT learned from broker reports, where "maintains Buy" is good news. Scoring headlines alone got 64% right against 61% on 70 labelled articles, too close to justify a change. Needs human-checked Chinese labels.
+  - group: labels
+    severity: low
+    status: open
+    title: Many posts are unclear even to a careful reader
+    found: I marked 86 of the 299 test posts as unsure, mostly sarcasm, complaints about management and politics.
+    action: Have two people label the same 100 posts to measure how often people agree.
+
+  - group: leakage
+    severity: high
+    status: fixed
+    title: Some articles were used before the version we hold existed
+    found: 8 of the 128 articles that print their own time showed a later time than the one we used.
+    example: A Hyundai article first published on 9 Dec at 17:37 had been updated on 10 Dec at 09:39. We used the updated text from 9 Dec.
+    action: An article now counts only from the latest time printed on its page.
+  - group: leakage
+    severity: medium
+    status: fixed
+    title: Live prices inside old articles
+    found: Some Korean news sites insert the current share price when a page is read, so it ends up in our copy of older articles.
+    example: A NAVER article dated 9 Dec contained "147,700원 ▼8,200 -5.26%", the price on 16 Dec.
+    action: These price boxes are removed before scoring.
+  - group: leakage
+    severity: medium
+    status: fixed
+    title: Old news with a new date
+    found: 2 articles had a date several days later than the one in their web address.
+    example: An HSBC results story from 27 Oct was dated 11 Dec.
+    action: Articles are dropped when the two dates differ by more than two days.
+  - group: leakage
+    severity: high
+    status: fixed
+    title: A publisher that stamps today's date on every article
+    found: GMT Eight, under two web addresses, shows the day's date on all its pages, however old they are. It supplied 55 of 402 articles, and 51 of the 186 for Hong Kong.
+    example: Stories about Tencent's third-quarter results were dated 16 Dec and set its latest news mood.
+    action: GMT Eight is no longer used. Every audit now looks for publishers that date nearly everything on collection day. The test results barely changed.
+  - group: leakage
+    severity: high
+    status: passed
+    title: Model inputs do not see the future
+    found: I rebuilt 2,710 input values with everything after each prediction time deleted. None changed.
+    action: The check now runs with every audit.
+  - group: leakage
+    severity: low
+    status: open
+    title: Edited or deleted posts cannot be detected
+    found: We hold each post as it looked on collection day. Posts deleted earlier are missing, and an edited post keeps its first date.
+    action: Daily collection would reduce this.
+
+  - group: testing
+    severity: high
+    status: open
+    title: Too few trading days to judge sentiment
+    found: The next-hour test covers 4 trading days in Hong Kong and 3 in Korea. The next-close test has 10 predictions at 2 times per exchange.
+    action: Only more days of posts would fix this, and you decided on 17 Dec not to collect a longer history. The next-close result stays marked "not enough data" until it reaches 30 predictions at 8 times.
+  - group: testing
+    severity: high
+    status: open
+    title: The Korean next-hour test misses most real effects
+    found: With a planted link of 0.3 (scale 0 to 1), the test found it 28% of the time in Korea and 83% in Hong Kong.
+    action: Read "no improvement" as "not shown", not as "sentiment does not work".
+  - group: testing
+    severity: medium
+    status: fixed
+    title: Tiny samples could be reported as a success
+    found: The Korean next-close model was marked "beat the baseline" on 10 predictions.
+    action: Verdicts and ranges are now withheld below the minimum sample size.
+
+  - group: sources
+    severity: high
+    status: fixed
+    title: Articles from sites that rule out this use
+    found: 11 of the 415 articles Exa returned came from ETNet or AAStocks, whose terms require written consent.
+    action: Both sites are now blocked by name, including any new articles.
+  - group: sources
+    severity: high
+    status: open
+    title: Each exchange has only one working forum source
+    found: Daum refuses our requests (HTTP 403). In Hong Kong, only LIHKG gives posts, all 34 of them about HSBC.
+    action: You decided on 17 Dec to keep Daum as a proposed source. Nothing is collected from it without an authorised method, and AAStocks stays locked until it consents in writing.
+  - group: sources
+    severity: medium
+    status: fixed
+    title: Yahoo reports zero volume for many opening hours in Korea
+    found: This affected 23% of first trading hours in Korea, and the missing volume was wrongly added to the last hour.
+    action: Both hours are now marked as unknown.
+  - group: sources
+    severity: medium
+    status: fixed
+    title: Korean posts tagged as English or another language
+    found: 48 of 58,776 Naver posts were tagged English at first. An earlier fix cut that to 16, but 2 of those were still Korean, as were 6 posts tagged "other".
+    example: '"내가 아침에 이거 보내줬자녀… US lawmakers agree on bill to ban Chinese cars…" was tagged English because of the pasted article.'
+    action: On a Korean board, a few Korean letters now settle the language. The 14 posts still tagged English really are English.
+  - group: sources
+    severity: low
+    status: fixed
+    title: Adverts and posts without words
+    found: 39 copies of a Kakao gift advert and 13 posts of only dots or symbols counted as mentions.
+    action: Both are dropped.
+  - group: sources
+    severity: medium
+    status: fixed
+    title: One publisher supplied a large share of the news
+    found: GMT Eight, under two web addresses, supplied about 1 in 7 articles.
+    action: It is no longer used because of its false dates. The largest publisher now supplies 6%.
+  - group: sources
+    severity: low
+    status: open
+    title: Off-topic talk on the Korean boards
+    found: About 7% of Naver posts mention politicians or parties, and 2% discuss only another of the five companies.
+    action: The current engine scores them like any other post. A fine-tuned model can learn to treat them as neutral.
+  - group: sources
+    severity: low
+    status: open
+    title: One Korean trading day without prices
+    found: Yahoo has no prices for 20 Apr 2026 for any of the five stocks. 17 Jul looked missing too, but the market was closed for Constitution Day.
+    action: The calendar is corrected. The April gap has no effect on the sentiment tests.
+
+# Share of 40 trials in which the next-hour model test noticed a signal planted in the real rows.
+sensitivity:
+  - {link: 0.1, HKEX: 0.15, KRX: 0.03}
+  - {link: 0.2, HKEX: 0.33, KRX: 0.18}
+  - {link: 0.3, HKEX: 0.83, KRX: 0.28}
+  - {link: 0.4, HKEX: 1.0, KRX: 0.3}
+  - {link: 0.5, HKEX: 1.0, KRX: 0.53}

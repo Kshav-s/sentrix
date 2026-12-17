@@ -1,0 +1,14 @@
+{
+  "title": "Korean stock boards",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "source": {"title": "Source", "type": "string", "description": "naver or daum", "enum": ["naver", "daum"], "editor": "select"},
+    "codes": {"title": "Stock codes", "type": "array", "description": "Six-digit KRX codes", "editor": "stringList"},
+    "cutoffLocal": {"title": "Oldest post time", "type": "string", "description": "Korean time, written the way the site writes it", "editor": "textfield"},
+    "maxPagesPerCode": {"title": "Pages per stock", "type": "integer", "description": "Upper limit for each stock", "default": 1, "minimum": 1},
+    "pageSize": {"title": "Posts per page", "type": "integer", "description": "Posts asked for in one request", "default": 20, "minimum": 1, "maximum": 100},
+    "delayMs": {"title": "Pause between requests", "type": "integer", "description": "Milliseconds", "default": 1500, "minimum": 500}
+  },
+  "required": ["source", "codes", "cutoffLocal"]
+}

@@ -1,0 +1,19 @@
+[project]
+name = "hsent"
+version = "0.1.0"
+description = "Social and news sentiment price prediction for HKEX and KRX equities"
+requires-python = ">=3.11"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+hsent = ["*.j2", "web/*", "web/views/*", "assets/*.png", "assets/fonts/*", "assets/logos/*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

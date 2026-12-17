@@ -1,0 +1,80 @@
+# Everything you might want to change lives here.
+window_days: 10            # social + news collection window
+
+# Naver and Daum ask general crawlers to stay away (robots.txt: "User-agent: * / Disallow: /").
+# The project owner allowed a small test on 2026-12-16. Full collection waits for their OK on the results.
+# If a site refuses a request, stop and report it: do not work around a site's access controls.
+korean_boards_approved: true
+
+# Daum refuses automated requests (HTTP 403). It stays a proposed source, but nothing is collected from it until there
+# is an authorised method (owner's decision, 2026-12-17). Then describe it here, e.g. "licence from Kakao, 2027-01-05".
+daum_authorised_method: null
+
+# AAStocks' terms require its written consent. The project owner made further readings subject to it on 2026-12-16.
+# On 2026-12-17 they said to use the AAStocks permission, but no consent has been shown yet. Leave null until consent arrives, then note it here, e.g. "email from info@aastocks.com, 2027-01-05".
+aastocks_written_permission: null
+
+# Which engine scores each language. Chosen by the project owner on 2026-12-16 from `hsent evaluate`.
+# Owner's decision, 2026-12-17: keep NLI for Korean. `forum` (XLM-R + BGE-M3) is the benchmark it is compared with.
+# Options: lexicon, xlmr, finbert, nli; for `ko` also bge, forum, finetuned   (see src/hsent/sentiment/engines.py)
+# `ko` scores Korean forum posts and `ko_news` scores Korean news.
+sentiment_engine: {zh: finbert, ko: nli, en: finbert, ko_news: nli}
+
+# News from these sites is dropped even when Exa finds it: their terms require written consent for this kind of use.
+news_excluded_sites: [etnet.com.hk, aastocks.com]
+
+# GMT Eight prints today's date on every page, whatever the article's age, so its articles cannot be placed in time.
+news_undated_sites: [gmteight.com, gmt8press.com]
+
+# Holidays the calendar library does not know. Korea made Constitution Day a holiday again in 2026.
+extra_holidays:
+  - {exchange: KRX, session: 2026-07-17}
+
+# Sessions the calendar library gets wrong, in local time.
+special_hours:
+  - {exchange: KRX, session: 2026-11-19, open: "10:00", close: "16:30"}   # university entrance exam day
+
+budget:
+  monthly_cap_usd: 4.0     # refuse to start a run once Apify usage this month reaches this
+  lihkg_search_per_keyword: 40
+  lihkg_max_threads: 9     # threads opened per ticker for replies ($0.008 each)
+  lihkg_max_replies: 8     # replies read per opened thread ($0.003 each); 5 x 9 x 8 costs about $1.45
+  korean_pages_per_ticker: 300   # 100 posts a page; busy boards may stop before the window starts
+  news_results_per_query: 25
+
+exchanges:
+  HKEX:
+    calendar: XHKG
+    tz: Asia/Hong_Kong
+    currency: HKD
+    sources: [lihkg, aastocks]   # aastocks = reader votes on news, not posts
+    index: ^HSI
+  KRX:
+    calendar: XKRX
+    tz: Asia/Seoul
+    currency: KRW
+    sources: [naver, daum]
+    index: ^KS11
+
+# `search` is what we query LIHKG / Exa with. `aliases` decide whether a post is about the ticker.
+tickers:
+  - {symbol: 0700.HK, code: "0700", exchange: HKEX, name: Tencent, local: 騰訊,
+     search: [騰訊, "700"], aliases: [騰訊, 腾讯, 鵝廠, 企鵝, tencent, "0700", "00700", "700.hk"]}
+  - {symbol: 9988.HK, code: "9988", exchange: HKEX, name: Alibaba, local: 阿里巴巴,
+     search: [阿里, "9988"], aliases: [阿里巴巴, 阿里, alibaba, "9988", "09988"]}
+  - {symbol: 3690.HK, code: "3690", exchange: HKEX, name: Meituan, local: 美團,
+     search: [美團, "3690"], aliases: [美團, 美团, meituan, keeta, "3690", "03690"]}
+  - {symbol: 1810.HK, code: "1810", exchange: HKEX, name: Xiaomi, local: 小米,
+     search: [小米, "1810"], aliases: [小米, 雷軍, 雷军, xiaomi, "1810", "01810"]}
+  - {symbol: 0005.HK, code: "0005", exchange: HKEX, name: HSBC, local: 滙豐,
+     search: [滙豐, 匯豐], aliases: [滙豐, 匯豐, 汇丰, 大笨象, hsbc, "0005", "00005"]}
+  - {symbol: 005930.KS, code: "005930", exchange: KRX, name: Samsung Electronics, local: 삼성전자,
+     search: [삼성전자], aliases: [삼성전자, 삼전, samsung electronics, "005930"]}
+  - {symbol: 000660.KS, code: "000660", exchange: KRX, name: SK Hynix, local: SK하이닉스,
+     search: [SK하이닉스], aliases: [하이닉스, 하닉, hynix, "000660"]}
+  - {symbol: 035420.KS, code: "035420", exchange: KRX, name: NAVER, local: 네이버,
+     search: [네이버 주가], aliases: [네이버, 네이바, naver, "035420"]}
+  - {symbol: 005380.KS, code: "005380", exchange: KRX, name: Hyundai Motor, local: 현대차,
+     search: [현대차], aliases: [현대차, 현대자동차, 현차, hyundai motor, "005380"]}
+  - {symbol: 373220.KS, code: "373220", exchange: KRX, name: LG Energy Solution, local: LG에너지솔루션,
+     search: [LG에너지솔루션], aliases: [LG에너지솔루션, 엘지에너지솔루션, 엔솔, lg energy, "373220"]}

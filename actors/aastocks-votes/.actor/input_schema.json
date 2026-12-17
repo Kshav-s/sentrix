@@ -1,0 +1,10 @@
+{
+  "title": "AAStocks reader votes",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "codes": {"title": "Stock codes", "type": "array", "description": "Five-digit Hong Kong codes, such as 00700", "editor": "stringList"},
+    "delayMs": {"title": "Pause between requests", "type": "integer", "description": "Milliseconds", "default": 2000, "minimum": 1000}
+  },
+  "required": ["codes"]
+}
